@@ -68,9 +68,30 @@ export default function App() {
     };
   }, [loadPublic, loadAdmin]);
 
-  // Live SSE synchronization between Client and Admin modules
+  // Live SSE synchronization locally, with automatic polling fallback on serverless (Vercel)
   useEffect(() => {
+    let pollTimer: number | null = null;
+    let sseConnected = false;
+
+    const startFallbackSync = () => {
+      if (pollTimer !== null) return;
+      pollTimer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          refreshAll();
+        }
+      }, 20000);
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (!sseConnected && document.visibilityState === 'visible') {
+        refreshAll();
+      }
+    };
+
     const es = new EventSource('/api/events');
+    es.onopen = () => {
+      sseConnected = true;
+    };
     es.onmessage = (evt) => {
       try {
         const msg = JSON.parse(evt.data);
@@ -81,8 +102,22 @@ export default function App() {
         // ignore parse errors
       }
     };
+    es.onerror = () => {
+      sseConnected = false;
+      es.close();
+      startFallbackSync();
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
       es.close();
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+      }
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [refreshAll]);
 
