@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Lumière — Salón de Belleza & Spa",
+  "description": "Sistema web integral para salón de belleza con portal público para clientes, reservas, tienda virtual por WhatsApp y panel privado de administración.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
